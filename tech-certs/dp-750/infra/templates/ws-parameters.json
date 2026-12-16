@@ -1,0 +1,30 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "workspaceName": {
+            "value": "dp750-sbox-ws2"
+        },
+        "location": {
+            "value": "uksouth"
+        },
+        "tier": {
+            "value": "premium"
+        },
+        "tagValues": {
+            "value": {
+                "purpose": "trainning",
+                "env": "sbox"
+            }
+        },
+        "managedResourceGroupName": {
+            "value": "dp750-sbox-managed-ws2"
+        },
+        "enableNoPublicIp": {
+            "value": true
+        },
+        "computeMode": {
+            "value": "Hybrid"
+        }
+    }
+}
