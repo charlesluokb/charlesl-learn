@@ -17,8 +17,12 @@ load_env() {
 login() {
   log "Logging into Azure CLI ..."
   local cert_path="$HOME/dev/certs/cacert.pem"
+  if [[ ! -f "$cert_path" ]]; then
+    log "Certificate file $cert_path not found."
+  fi
+    REQUESTS_CA_BUNDLE="$cert_path"
 
-  REQUESTS_CA_BUNDLE="$cert_path" az login --tenant "$SB_TENANT_ID" --subscription "$SB_SUB_ID"
+  az login --tenant "$SB_TENANT_ID" --allow-no-subscriptions
 }
 
 log() {
@@ -48,6 +52,6 @@ list_active_databricks() {
 
 #install_databricks_cli
 
-load_env ".env"
-#login
+load_env "./.env"
+login
 list_active_databricks
