@@ -16,7 +16,7 @@ resource "azapi_resource" "workspace" {
 
   body = {
     sku = {
-      name = "premium"
+      name = "trial"
     }
     properties = {
       managedResourceGroupId = local.managed_resource_group_id

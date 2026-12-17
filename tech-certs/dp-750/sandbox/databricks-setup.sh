@@ -37,7 +37,17 @@ install_databricks_cli() {
   fi
 }
 
-install_databricks_cli
+list_active_databricks() {
+  log "Listing active Databricks ..."
+  # only show the following columns in the output: ComputeMode, location, resourceGroup, managedResourceGroupId, WorkspaceUrl
+  az databricks workspace list \
+   --resource-group "$DATABRICKS_RG_NAME" \
+   --query "[].{Name:name, ComputeMode:sku.tier, location:location, resourceGroup:resourceGroup, managedResourceGroupId:managedResourceGroupId, WorkspaceUrl:workspaceUrl}" \
+   --output table
+}
+
+#install_databricks_cli
 
 load_env ".env"
-login
+#login
+list_active_databricks

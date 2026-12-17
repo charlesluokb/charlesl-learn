@@ -46,5 +46,20 @@ shared deployments.
 data stored there. The pre-existing resource group is not managed by this
 configuration.
 
+To destroy a named workspace managed by the current Terraform state, set
+`SB_SUB_ID`, `DATABRICKS_RG_NAME`, and `MANAGED_WS_NAME` in `.env` or your
+environment, install `jq`, and run from this directory:
+
+```sh
+./tf-plan-apply.sh destroy dp750-sbox-trial-ws
+```
+
+The script checks the workspace name, subscription, and resource group against
+the state before showing Terraform's destroy plan and asking for confirmation.
+It targets the workspace resource; Terraform may also include resources that
+depend on it. Review the entire plan carefully. The script cannot destroy a
+workspace that is not in the current state. The workspace's managed resources
+and data will be deleted; the existing resource group is not managed here.
+
 For offline configuration tests, run `terraform test` after `terraform init`.
 These mocked tests do not verify Azure permissions or actual provisioning.
