@@ -7,4 +7,4 @@
 crash.log
 crash.*.log
 .env
-**/*.lock.hcl
+.terraform.lock.hcl
