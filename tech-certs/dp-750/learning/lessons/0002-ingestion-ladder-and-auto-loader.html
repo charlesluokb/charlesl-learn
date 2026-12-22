@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0002 · The ingestion ladder and Auto Loader schema evolution</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<h1>The ingestion ladder, and what Auto Loader does when the schema changes</h1>
+<p class="sub">Domain 3 · Ingest data into Unity Catalog · about 10 minutes · targets baseline Q10 and Q12</p>
+
+<div class="note"><b>Your win:</b> given a source, name the right ingestion layer in one sentence. Given a schema change, predict exactly what Auto Loader does.</div>
+
+<h2>1. Start at the most managed layer</h2>
+<p>In the baseline you reached for a notebook to pull Salesforce. Databricks says the opposite: <em>"Databricks recommends starting with the most managed layer. If it doesn't satisfy your requirements (for example, if it doesn't support your data source), drop down to the next layer."</em>
+(<a href="https://learn.microsoft.com/en-us/azure/databricks/ingestion/overview">Lakeflow Connect overview</a>)</p>
+
+<table class="sans" style="border-collapse:collapse;font-size:.9rem;width:100%">
+<tr style="border-bottom:1px solid var(--rule)"><th align="left">Layer (most to least managed)</th><th align="left">Use when</th></tr>
+<tr><td><b>Fully-managed connectors</b></td><td>Enterprise apps (Salesforce, Workday…) and databases (SQL Server, PostgreSQL…) with CDC. They add source-specific auth, CDC, retries and automated schema evolution.</td></tr>
+<tr><td><b>Lakeflow pipelines</b> (declarative)</td><td>You write the transformations. The framework manages orchestration, monitoring, data quality and errors.</td></tr>
+<tr><td><b>SQL and Spark APIs</b> (Auto Loader, Structured Streaming)</td><td>Cloud object storage and message buses, with full control.</td></tr>
+<tr><td><b>DIY / custom connectors</b></td><td>No managed connector exists for the source.</td></tr>
+</table>
+
+<p>Two alternatives avoid copying data altogether: <b>Lakehouse Federation</b> (query an external source in place) and open sharing. Ingestion copies data, so it can go stale, but Databricks recommends it for most use cases because it scales to high volumes and low-latency queries.</p>
+
+<h2>2. Auto Loader: what happens on a new column</h2>
+<p>When Auto Loader sees a new column, it first infers the schema of the latest micro-batch and saves the merged schema to the schema location. Then the stream stops with an <code>UnknownFieldException</code>. Restarting picks up the new schema. Databricks recommends running the stream under a Lakeflow Job so it restarts automatically. Existing column types never change.
+(<a href="https://learn.microsoft.com/en-us/azure/databricks/ingestion/cloud-object-storage/auto-loader/schema">Auto Loader schema inference and evolution</a>)</p>
+
+<table class="sans" style="border-collapse:collapse;font-size:.9rem;width:100%">
+<tr style="border-bottom:1px solid var(--rule)"><th align="left"><code>cloudFiles.schemaEvolutionMode</code></th><th align="left">On a new column</th></tr>
+<tr><td><code>addNewColumns</code> (default, when no schema is given)</td><td>Stream fails once, schema updated, restart succeeds.</td></tr>
+<tr><td><code>rescue</code></td><td>Schema never evolves. New columns go to <code>_rescued_data</code>. Stream does not fail.</td></tr>
+<tr><td><code>failOnNewColumns</code></td><td>Stream fails, schema <em>not</em> updated. You must change the schema or remove the file.</td></tr>
+<tr><td><code>none</code> (default when you supply a schema)</td><td>New columns ignored, not rescued unless <code>rescuedDataColumn</code> is set. No failure.</td></tr>
+</table>
+<p>Also worth knowing: for JSON, CSV and XML, Auto Loader infers <b>every column as a string</b> unless you set <code>cloudFiles.inferColumnTypes</code> to <code>true</code> or give schema hints.</p>
+
+<div class="note"><b>Mental model:</b> "managed first, then drop down" for tool choice. For schema drift ask "do I want the stream to <em>stop</em>, <em>keep going and stash</em>, or <em>ignore</em>?" That maps to <code>addNewColumns</code>, <code>rescue</code>, <code>none</code>.</div>
+
+<h2>3. Retrieval practice</h2>
+<p class="sub">No peeking at the tables above.</p>
+<div id="progress">0 answered</div>
+<div id="quiz"></div>
+<div id="results"></div>
+
+<h2>Read next</h2>
+<p>Primary source: <a href="https://learn.microsoft.com/en-us/azure/databricks/ingestion/overview">What is Lakeflow Connect?</a> then <a href="https://learn.microsoft.com/en-us/azure/databricks/ingestion/cloud-object-storage/auto-loader/schema">Auto Loader schema inference and evolution</a>.
+Reference: <a href="../../delta-lake-sql-pyspark-cheat-sheet.md">your Delta Lake cheat sheet</a> and the <a href="../../Azure-Databricks-data-engineering-glossary.md">glossary</a>.</p>
+<footer>Unclear or disagree? Ask your teacher in the chat. Lab idea from your <a href="../../DP-750_5-Day_Study_Plan_v2.md">plan</a>: add a column to a sample landings file and watch the stream stop and restart.</footer>
+</main>
+<script>
+function q(d,s,t,a,c,wr,why){const o=[...wr];o.splice(a,0,c);return {d,s,q:t,o,a,why};}
+window.QUIZ={id:'dp750-0002-ingestion',title:'Lesson 0002: ingestion ladder and Auto Loader',
+domains:[{id:3,name:'Prepare and process data',weight:'30–35%'}],
+questions:[
+q(3,'Ingestion layer',"You must ingest SQL Server tables with change data capture and minimal maintenance. Which do you try first?",2,
+ 'A fully-managed Lakeflow Connect database connector',
+ ['Custom Structured Streaming code in notebooks','Auto Loader over exported CSV files','Hourly full-table copies through COPY INTO'],
+ 'Managed connectors for databases handle CDC, authentication, retries and schema evolution. Start at the most managed layer.'),
+q(3,'Schema evolution',"The stream must never fail on schema changes, and new columns must be kept for later. Which mode?",0,
+ 'rescue',['failOnNewColumns','addNewColumns','none'],
+ '<code>rescue</code> never evolves the schema and records new columns in the rescued data column. <code>none</code> ignores them without rescuing, and <code>failOnNewColumns</code> stops the stream.'),
+q(3,'Schema evolution',"You give Auto Loader an explicit schema and set no evolution mode. Which default applies?",3,
+ 'none',['addNewColumns','rescue','failOnNewColumns'],
+ '<code>addNewColumns</code> is the default only when no schema is provided. With a provided schema the default is <code>none</code>.'),
+q(3,'Ingestion layer',"The managed connector does not support your source. What does Databricks advise?",1,
+ 'Drop down to the next layer',
+ ['Abandon ingestion and use only Federation','Wait until a managed connector ships','Move the source data manually first'],
+ 'Drop to the next layer, such as Lakeflow pipelines with SQL and Spark APIs, or a community or custom connector.'),
+q(3,'Ingestion layer',"You must query an Azure SQL Database in place without copying any data. Which tool?",2,
+ 'Lakehouse Federation',
+ ['Auto Loader streaming','Managed ingestion connector','Notebook batch copy'],
+ 'Federation queries external sources without moving data. Every ingestion tool copies data into Databricks.'),
+q(3,'Schema inference',"Auto Loader reads JSON with no schema supplied. What type does it infer for every column by default?",0,
+ 'String',['Timestamp','Double','Integer'],
+ 'For JSON, CSV and XML all columns are strings by default, which avoids type-mismatch evolution problems. Set <code>cloudFiles.inferColumnTypes</code> to <code>true</code> for Spark-style inference.')
+]};
+</script>
+<script src="../assets/quiz.js"></script>
+</body></html>

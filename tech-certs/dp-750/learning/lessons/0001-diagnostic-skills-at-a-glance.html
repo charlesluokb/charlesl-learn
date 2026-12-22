@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0001 · DP-750 baseline diagnostic</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<h1>DP-750 baseline diagnostic</h1>
+<p class="sub">22 questions across the four "Skills at a glance" domains. About 20 minutes.</p>
+
+<div class="note">
+<b>How this works.</b> The questions follow the four domains and 12 sub-areas in the
+<a href="https://learn.microsoft.com/en-gb/credentials/certifications/resources/study-guides/dp-750">official study guide</a>
+(skills measured as of 14 January 2027), weighted towards the two 30–35% domains.
+Answer from memory with no docs. If you would only be guessing, press <b>I don't know</b>. A marked gap is more useful to me than a lucky guess.
+You get feedback after every answer. This is a baseline, not a pass/fail.
+</div>
+
+<div id="progress">0 answered</div>
+<div id="quiz"></div>
+<div id="results"></div>
+
+<h2>Read next</h2>
+<p>Primary source for every domain: the <a href="https://learn.microsoft.com/en-gb/credentials/certifications/resources/study-guides/dp-750">DP-750 study guide</a>. Your own <a href="../../DP-750_5-Day_Study_Plan_v2.md">5-day plan v2</a> maps each skill to a lab.</p>
+<footer>Stuck on an explanation or disagree with an answer? Ask your teacher in the chat. That is what it is for.</footer>
+</main>
+<script>
+// q(domain, subarea, text, correctIndex, correctOption, [3 distractors], explanation)
+function q(d,s,t,a,c,wr,why){const o=[...wr];o.splice(a,0,c);return {d,s,q:t,o,a,why};}
+window.QUIZ={id:'dp750-baseline-v1',title:'DP-750 baseline diagnostic',
+domains:[{id:1,name:'Set up and configure an Azure Databricks environment',weight:'15–20%'},
+{id:2,name:'Secure and govern Unity Catalog objects',weight:'15–20%'},
+{id:3,name:'Prepare and process data',weight:'30–35%'},
+{id:4,name:'Deploy and maintain data pipelines and workloads',weight:'30–35%'}],
+questions:[
+q(1,'Select and configure compute','A nightly ETL runs unattended at 02:00 and should cost nothing while idle. Which is the best default?',2,
+ 'Job compute that terminates after each run',
+ ['An always-on cluster shared by all analysts','A SQL warehouse with fixed large size','A pool of idle nodes kept warm'],
+ 'Scheduled production work belongs on job compute (or serverless jobs). All-purpose compute is for interactive work and bills at a higher rate.'),
+q(1,'Select and configure compute','What is the minimum permission that lets a user start, stop and restart a cluster, but not edit its configuration?',1,
+ 'CAN RESTART',['CAN ATTACH TO','CAN MANAGE','CAN VIEW'],
+ 'CAN ATTACH TO only lets you run notebooks on a running cluster. CAN RESTART adds start, stop and restart. CAN MANAGE adds configuration changes and permissions.'),
+q(1,'Create and organize objects in Unity Catalog','You DROP an external table in Unity Catalog. What happens to the underlying data files?',3,
+ 'Files stay in storage; metadata is removed',
+ ['Files are deleted immediately with the metadata','Files move to trash for thirty days','Files are deleted when VACUUM next runs'],
+ 'Unity Catalog only owns the metadata of an external table, so the files remain. Dropping a managed table is different: Unity Catalog owns the data too.'),
+q(1,'Create and organize objects in Unity Catalog','To query an Azure SQL Database through Lakehouse Federation, what do you create?',0,
+ 'Create a connection, then a foreign catalog',
+ ['Create a storage credential, then external location','Create a share, then add a recipient','Create a volume, then register a table'],
+ 'A connection holds the endpoint and credentials. A foreign catalog is built on that connection and mirrors the remote database as catalog, schema and tables.'),
+
+q(2,'Secure Unity Catalog objects','A group must SELECT from main.sales.orders. Which privileges does it need in total?',1,
+ 'USE CATALOG, USE SCHEMA, plus table SELECT',
+ ['Just SELECT granted on the table itself','SELECT on catalog plus MODIFY on table','ALL PRIVILEGES on schema, nothing on catalog'],
+ 'Reading needs USE CATALOG on the catalog, USE SCHEMA on the schema and SELECT on the table (or SELECT granted higher up and inherited). Without the USE privileges the grant is not enough.'),
+q(2,'Secure Unity Catalog objects','Which approach lets Unity Catalog reach an ADLS Gen2 account without storing any secret?',2,
+ 'Storage credential using an Access Connector identity',
+ ['Storage account key held in secret scope','SAS token pasted into cluster Spark configuration','Personal access token stored in repo variables'],
+ 'The Access Connector for Azure Databricks has a managed identity. A storage credential wraps it, so there is nothing to rotate or leak.'),
+q(2,'Govern Unity Catalog objects','You must mask the same PII columns across hundreds of tables. What scales best?',0,
+ 'One ABAC policy matching governed PII tags',
+ ['Hand-write a column mask on each table','Build a dynamic view per source table','Revoke group SELECT on every sensitive table'],
+ 'ABAC applies policies (row filters or column masks) to every securable carrying a governed tag. Per-table masks work but do not scale.'),
+q(2,'Govern Unity Catalog objects','A partner outside your organisation does not use Databricks. Which Delta Sharing mode do you use?',1,
+ 'Open sharing using a downloadable credential file',
+ ['Databricks-to-Databricks sharing with their metastore ID','Lakehouse Federation connection to their warehouse','Workspace-catalog binding to their Entra tenant'],
+ 'Databricks-to-Databricks sharing needs the recipient to have a Unity Catalog metastore. Open sharing works for any client that can use the credential or token.'),
+
+q(3,'Design and implement data modeling','For a new large Delta table whose common filter columns will change over time, which layout does Databricks recommend?',3,
+ 'Liquid clustering on common filter columns',
+ ['Hive-style partitions on a unique ID','Nightly Z-ORDER over every single partition','Daily file dumps with manual bucketing'],
+ 'Liquid clustering is the recommended layout for new tables and lets you change clustering keys without rewriting the whole table. Partition only very large tables on a low-cardinality column.'),
+q(3,'Design and implement data modeling','Which choice ingests Salesforce objects into Unity Catalog with the least custom code?',2,
+ 'Lakeflow Connect with a managed Salesforce connector',
+ ['A notebook polling the REST API hourly','COPY INTO over manually exported CSV files','Auto Loader reading the Salesforce database directly'],
+ 'Lakeflow Connect provides managed connectors for SaaS applications and databases. Auto Loader and COPY INTO read files from cloud storage, not applications.'),
+q(3,'Ingest data into Unity Catalog','Which statement about COPY INTO is true?',0,
+ 'It skips already-loaded files, so reruns are safe',
+ ['It reprocesses every source file on each run','It only works with streaming sources and checkpoints','It requires queue notifications to discover new files'],
+ 'COPY INTO is a retryable, idempotent SQL load that tracks which files it has already loaded. It is batch, and it lists the source location to find files.'),
+q(3,'Ingest data into Unity Catalog','Auto Loader, in its default addNewColumns mode with no schema supplied, meets a new JSON field. What happens?',3,
+ 'Stream fails, then succeeds after restart',
+ ['Field silently dropped; stream keeps running','Entire batch routed to quarantine folder','Stream continues, field added without restart'],
+ 'The stream stops with an unknown-field error after updating the stored schema. On restart it uses the new schema. Lakeflow Jobs and pipelines can restart it automatically. Unparsed data is otherwise kept in <code>_rescued_data</code> in other modes.'),
+q(3,'Ingest data into Unity Catalog','A Structured Streaming query is stopped and restarted. What lets it resume without gaps or duplicates?',1,
+ 'A checkpoint location tracking offsets and state',
+ ['An availableNow trigger configured on the writer','Complete output mode set on the sink','A watermark declared on the event column'],
+ 'The checkpoint records progress and state. Together with an idempotent or transactional sink such as Delta, it gives exactly-once results. Triggers, output modes and watermarks do not provide recovery.'),
+q(3,'Cleanse, transform, and load data','You need one row per key, keeping the most recent. Which is the reliable approach?',2,
+ 'row_number by key ordered newest-first, keep one',
+ ['dropDuplicates on the key keeps the latest','distinct on all columns keeps the latest','groupBy key then collect_set every column'],
+ 'dropDuplicates on a subset of columns keeps an arbitrary row per key. A window with row_number ordered by the timestamp descending, filtered to 1, is deterministic.'),
+q(3,'Implement and manage data quality constraints','Which keeps a declarative pipeline running while discarding violating rows and recording metrics?',3,
+ 'An EXPECT with ON VIOLATION DROP ROW',
+ ['An EXPECT with ON VIOLATION FAIL UPDATE','A CHECK rule on the target table','A NOT NULL on the target table'],
+ 'Expectations default to warn (keep rows, record metrics), DROP ROW discards them, and FAIL UPDATE stops the update. CHECK and NOT NULL constraints fail the write instead.'),
+
+q(4,'Design and implement data pipelines','A cleanup task must run only when an upstream task failed. Which run-if condition is it?',0,
+ 'At least one upstream failed',
+ ['Every upstream task has succeeded','Every upstream task has finished','No upstream task has failed'],
+ '"At least one failed" is the condition for failure handling. "All done" would also run it on success, and "all succeeded" and "none failed" run it only on the happy path.'),
+q(4,'Design and implement data pipelines','You want automatic dependency ordering, built-in quality expectations and managed incremental updates. What fits?',2,
+ 'Declarative Pipelines with built-in expectations',
+ ['Chained notebooks calling dbutils.notebook.run repeatedly','A cron script on one VM','Azure Data Factory copy activity alone'],
+ 'Declarative pipelines infer the dependency graph from your queries and manage streaming tables, materialized views and expectations. Use notebook jobs when you need full imperative control.'),
+q(4,'Implement Lakeflow Jobs','A job must start whenever new files land in a Unity Catalog volume. Which trigger?',1,
+ 'A file arrival trigger on the volume',
+ ['A continuous trigger with endless automatic retries','A cron schedule firing every single minute','A table update trigger on the volume'],
+ 'File arrival triggers watch a Unity Catalog volume or external location. A table update trigger watches tables, and a continuous trigger keeps a run always active.'),
+q(4,'Implement development lifecycle processes','How does one Declarative Automation Bundle deploy the same job to dev and prod with different settings? (Formerly Asset Bundles.)',3,
+ 'Define separate targets with overrides in databricks.yml',
+ ['Keep one project copy per environment branch','Clone the job manually in each workspace','Attach a cluster policy rewriting job settings'],
+ 'The bundle file holds the resources once, and each target (dev, staging, prod) overrides workspace, variables and mode. You deploy with <code>databricks bundle deploy -t prod</code>.'),
+q(4,'Monitor, troubleshoot, and optimize','A ten-task job failed at task eight and earlier tasks succeeded. What is the cheapest way to finish?',0,
+ 'Repair run, rerunning failed and downstream tasks',
+ ['Run now again with identical job parameters','Restart the cluster, then rerun everything entirely','Stop the job, then clone and relaunch it'],
+ 'Repair run re-executes only the failed tasks and those depending on them, keeping the successful results.'),
+q(4,'Monitor, troubleshoot, and optimize','In the Spark UI, one task in a stage runs 40 times longer than the median while the others sit idle. Likely cause?',2,
+ 'Data skew on the join key',
+ ['Far too few shuffle partitions configured','Photon acceleration disabled on the cluster','Driver out of memory from collect'],
+ 'One straggler with the rest idle is the signature of skew. Too few partitions makes all tasks uniformly large. Fixes include AQE skew join handling, broadcast hints and salting.'),
+q(4,'Monitor, troubleshoot, and optimize','What does VACUUM do on a Delta table?',1,
+ 'Deletes unreferenced files past retention, limiting time travel',
+ ['Compacts many small files into larger faster-reading ones','Rewrites data files physically clustered by chosen columns','Trims old entries from the Delta transaction log'],
+ 'VACUUM removes data files no longer referenced by the table and older than the retention threshold (7 days by default). Time travel to versions needing those files stops working. Compaction is OPTIMIZE.')
+]};
+</script>
+<script src="../assets/quiz.js"></script>
+</body></html>

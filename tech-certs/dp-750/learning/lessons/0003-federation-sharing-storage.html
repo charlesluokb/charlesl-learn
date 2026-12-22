@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0003 · Federation vs sharing vs external locations</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<h1>Federation, sharing, external locations: which one moves which way?</h1>
+<p class="sub">Domains 1 and 2 · about 10 minutes + a 20-minute sandbox lab · targets baseline Q4, Q5 and Q8</p>
+
+<div class="note"><b>Your win:</b> for any scenario, say in one sentence which of four things it is, from the question it answers.</div>
+
+<h2>1. Four things, four questions</h2>
+<table class="sans" style="border-collapse:collapse;font-size:.9rem;width:100%">
+<tr style="border-bottom:1px solid var(--rule)"><th align="left">Feature</th><th align="left">The question it answers</th><th align="left">Objects you create</th></tr>
+<tr><td><b>Lakehouse Federation</b></td><td>"How do <em>I</em> query someone else's <b>database</b> without copying it?"</td><td>Connection → foreign catalog. Read-only.</td></tr>
+<tr><td><b>Sharing</b> (OpenSharing, previously Delta Sharing)</td><td>"How do <em>they</em> read <b>my</b> data?"</td><td>Share, recipient (and provider on the receiving side). Read-only.</td></tr>
+<tr><td><b>Storage credential + external location</b></td><td>"How does Unity Catalog reach <b>files</b> in my storage?"</td><td>Storage credential (e.g. managed identity) → external location → external tables / volumes / managed storage.</td></tr>
+<tr><td><b>Ingestion</b></td><td>"How do I <b>copy</b> data in and keep it fresh?"</td><td>Pipelines (Lakeflow Connect, Auto Loader…).</td></tr>
+</table>
+<p>Trick for the exam: federation and sharing both involve "another party" but point in <em>opposite directions</em>. Federation pulls their database into your queries. Sharing pushes your tables to their reads. External locations are about <em>storage access</em> and have no other party at all.</p>
+
+<h2>2. The details worth remembering</h2>
+<h3>Federation</h3>
+<p>Query federation: create a connection with credentials and JDBC URL, create a foreign catalog on it, grant privileges, query. Queries are pushed down to the external database and are read-only. It suits ad hoc reporting and proofs of concept. If the source also has a Lakeflow Connect connector and you need higher volumes or lower latency, Databricks recommends Lakeflow Connect. (<a href="https://learn.microsoft.com/en-us/azure/databricks/query-federation/">source</a>)</p>
+<h3>Sharing</h3>
+<p><b>Open sharing</b> reaches anyone, with a bearer token or OIDC federation. <b>Databricks-to-Databricks</b> needs the recipient on a Unity Catalog metastore, needs no token, and also supports notebooks, volumes and models. Between workspaces on the <em>same</em> metastore you don't need sharing at all. A share is read-only. <b>Providers can't share tables that have row filters or column masks.</b> (<a href="https://learn.microsoft.com/en-us/azure/databricks/opensharing/">source</a>)</p>
+<h3>Storage</h3>
+<p>A <b>storage credential</b> is the authentication mechanism, such as an Azure managed identity. An <b>external location</b> is a storage path plus a credential. Grants on the credential control who may <em>create</em> external locations. Grants on the external location control who may <em>use</em> the path. External tables and volumes must sit under an external location. Don't give people direct storage access to managed tables, since that bypasses Unity Catalog. (<a href="https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/">source</a>)</p>
+
+<h2>3. Retrieval practice</h2>
+<div id="progress">0 answered</div>
+<div id="quiz"></div>
+<div id="results"></div>
+
+<h2>4. Lab in your sandbox (20 min)</h2>
+<ol>
+<li>Create a connection and a foreign catalog over an Azure SQL Database. Run a <code>SELECT</code>, then try an <code>INSERT</code>. Note the error.</li>
+<li>Create a storage credential (Access Connector managed identity) and an external location. Create an external table, drop it, and check the files are still in storage.</li>
+<li>Create a share containing one gold table and a recipient (the docs suggest using yourself as a test recipient). Then add a column mask to the table and see what happens when you try to share it.</li>
+</ol>
+
+<h2>Read next</h2>
+<p>Primary: <a href="https://learn.microsoft.com/en-us/azure/databricks/query-federation/">Lakehouse Federation overview</a>, <a href="https://learn.microsoft.com/en-us/azure/databricks/opensharing/">OpenSharing overview</a>, <a href="https://learn.microsoft.com/en-us/azure/databricks/connect/unity-catalog/cloud-storage/">Connect to cloud storage using Unity Catalog</a>. Back to <a href="0002-ingestion-ladder-and-auto-loader.html">lesson 0002</a>.</p>
+<footer>Questions on any of this? Ask your teacher in the chat.</footer>
+</main>
+<script>
+function q(d,s,t,a,c,wr,why){const o=[...wr];o.splice(a,0,c);return {d,s,q:t,o,a,why};}
+const F='Federation connection, foreign catalog',S='Share, recipient, and provider',E='Storage credential, external location',I='Managed ingestion connector pipeline';
+window.QUIZ={id:'dp750-0003-trio',title:'Lesson 0003: federation, sharing, storage',
+domains:[{id:1,name:'Set up and configure an Azure Databricks environment',weight:'15–20%'},{id:2,name:'Secure and govern Unity Catalog objects',weight:'15–20%'}],
+questions:[
+q(1,'Foreign catalog','Analysts want live read-only queries on an Azure SQL Database for a proof of concept, with no data copied. What do you set up?',0,F,[S,E,I],'Federation: a connection, then a foreign catalog built on it. Queries are pushed down to the source.'),
+q(2,'Delta Sharing','A partner with their own Unity Catalog metastore on another cloud should read your gold table. What do you set up?',2,S,[F,E,I],'A share and a recipient. Databricks-to-Databricks sharing needs no token. Federation would pull <em>their</em> data to you, which is the wrong direction.'),
+q(1,'External locations','You must register a folder of existing Parquet files in ADLS as an external table, authenticated by managed identity. What do you set up?',3,E,[F,S,I],'The storage credential (Access Connector identity) plus an external location covering the path. External tables must reference a path under an external location.'),
+q(1,'Foreign catalog','Billions of rows from PostgreSQL must land in Delta every hour with low latency. What do you set up?',1,I,[F,S,E],'Federation is for ad hoc and proof-of-concept access. For higher volumes and lower latency, Databricks recommends Lakeflow Connect, which copies the data in.'),
+q(1,'External locations','Who may be granted permission to create external locations, and what controls it?',2,'Holders of privileges on a storage credential',['Anyone holding SELECT on the table','Any user attached to the cluster','Members of the workspace admin group'],'Grants on the storage credential control who can create external locations. Grants on the external location control who can use the path.'),
+q(2,'Delta Sharing','Which table can a provider NOT add to a share?',0,'A table with a column mask',['A managed Delta table','A table shared with history','A streaming table'],'Providers cannot share tables with row filters or column masks. Dynamic views are the documented way to share filtered data with Unity Catalog recipients.'),
+q(1,'Foreign catalog','Can users INSERT into a table in a foreign catalog created by Lakehouse Federation?',1,'No, federation is read-only',['Yes, with MODIFY granted','Yes, but only from warehouses','Only for Oracle sources'],'Both query and catalog federation are read-only. Use Spark data sources or a pipeline when you need write access.')
+]};
+</script>
+<script src="../assets/quiz.js"></script>
+</body></html>
